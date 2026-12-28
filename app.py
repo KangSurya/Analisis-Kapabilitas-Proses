@@ -206,13 +206,13 @@ CSS = """
 .stApp, [data-testid="stAppViewContainer"] {overflow-x:hidden;}
 [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] {display:none;}
 footer, #MainMenu {visibility:hidden;}
-.block-container {padding:0 1.5rem 3rem 1.5rem !important; max-width:1400px;}
+.block-container {padding:1rem 1.5rem 3rem 1.5rem !important; max-width:1400px;}
 h1,h2,h3,h4,h5 {color:#EAF4FF;}
 
 /* navbar */
-.st-key-navbar {background:#08192B; border-bottom:2px solid #4EA1D3; padding:10px 18px 8px 18px;
-                width:100vw; position:relative; left:50%; margin:0 0 22px -50vw;}
-.brand {font-weight:700; letter-spacing:.06em; font-size:1.05rem; padding-top:8px; color:#EAF4FF;}
+.st-key-navbar {background:#08192B; border:1px solid rgba(78,161,211,.45); border-bottom:3px solid #4EA1D3;
+                border-radius:12px; padding:10px 16px 10px 16px; margin:0 0 22px 0;}
+.brand {font-weight:700; letter-spacing:.06em; font-size:1.05rem; padding:8px 0 1rem 0; color:#EAF4FF; line-height:1.3;}
 .st-key-navbar button {border:none; background:transparent; color:#CFE3F5; font-weight:600;}
 .st-key-navbar button[kind="primary"], .st-key-navbar [data-testid="stBaseButton-primary"] {
     background:#4EA1D3; color:#06203A;}
@@ -282,7 +282,8 @@ h1,h2,h3,h4,h5 {color:#EAF4FF;}
   .kpi-wrap .kpi-card {flex:1; min-width:0;}
 }
 @media (max-width: 640px) {
-  .block-container {padding:0 .8rem 2rem .8rem !important;}
+  .block-container {padding:.7rem .8rem 5rem .8rem !important;}
+  .st-key-navbar {padding:10px 12px 10px 12px; margin-bottom:16px;}
   .brand {font-size:.88rem; letter-spacing:.03em; padding-top:2px;}
   .hero-title {font-size:1.55rem; margin-top:18px;}
   .hero-subtitle {font-size:.95rem; margin-bottom:22px;}
