@@ -10,7 +10,6 @@ import streamlit as st
 from plotly.subplots import make_subplots
 from scipy import stats
 from statsmodels.stats.diagnostic import lilliefors
-from streamlit_option_menu import option_menu
 
 # ------------------------------------------------------------ konstanta
 D2, D4 = 1.128, 3.267  # n = 2 (D3 = 0)
@@ -120,11 +119,11 @@ def plot_imr(res, label):
     rows = [("MR", "CL_MR", "UCL_MR", "LCL_MR", "OOC_MR"), ("X", "CL_I", "UCL_I", "LCL_I", "OOC_I")]
     for r, (v, cl, ucl, lcl, ooc) in enumerate(rows, start=1):
         fig.add_trace(go.Scatter(x=res["no"], y=res[v], mode="lines+markers",
-                                 line=dict(color="#7A4A2B")), row=r, col=1)
+                                 line=dict(color="#4EA1D3")), row=r, col=1)
         bad = res[res[ooc]]
         fig.add_trace(go.Scatter(x=bad["no"], y=bad[v], mode="markers",
-                                 marker=dict(color="#B3261E", size=11, symbol="x")), row=r, col=1)
-        for name, color, dash in [(cl, "#4F6F52", "solid"), (ucl, "#B5532B", "dash"), (lcl, "#B5532B", "dash")]:
+                                 marker=dict(color="#FF4D4D", size=11, symbol="x")), row=r, col=1)
+        for name, color, dash in [(cl, "#5FD08A", "solid"), (ucl, "#FF7B7B", "dash"), (lcl, "#FF7B7B", "dash")]:
             fig.add_trace(go.Scatter(x=res["no"], y=res[name], mode="lines",
                                      line=dict(color=color, dash=dash)), row=r, col=1)
     fig.update_layout(height=600, showlegend=False, margin=dict(t=40, b=10))
@@ -135,28 +134,28 @@ def plot_imr(res, label):
 def qq_fig(x, title):
     (osm, osr), (slope, icpt, _) = stats.probplot(x, dist="norm")
     fig = go.Figure()
-    fig.add_trace(go.Scatter(x=osm, y=osr, mode="markers", name="Data", marker=dict(color="#7A4A2B")))
+    fig.add_trace(go.Scatter(x=osm, y=osr, mode="markers", name="Data", marker=dict(color="#4EA1D3")))
     fig.add_trace(go.Scatter(x=osm, y=slope * osm + icpt, mode="lines", name="Garis normal",
-                             line=dict(color="#B5532B")))
+                             line=dict(color="#FF7B7B")))
     fig.update_layout(title=title, height=330, showlegend=False, margin=dict(t=40, b=10),
                       xaxis_title="Kuantil teoritis", yaxis_title="Kuantil sampel")
     return fig
 
 
 def hist_fig(x, title):
-    fig = go.Figure(go.Histogram(x=x, nbinsx=12, marker_color="#7A4A2B"))
+    fig = go.Figure(go.Histogram(x=x, nbinsx=12, marker_color="#4EA1D3"))
     fig.update_layout(title=title, height=330, margin=dict(t=40, b=10))
     return fig
 
 
 _cnt = itertools.count()
-GRID = "rgba(43,29,20,0.10)"
-INK = "#2B1D14"
+GRID = "rgba(234,244,255,0.12)"
+INK = "#EAF4FF"
 
 
 def style_fig(fig):
-    """Grafik transparan, huruf dan garis mengikuti palet dashboard."""
-    fig.update_layout(template="simple_white", paper_bgcolor="rgba(0,0,0,0)",
+    """Grafik gelap transparan agar menyatu dengan latar dashboard."""
+    fig.update_layout(template="plotly_dark", paper_bgcolor="rgba(0,0,0,0)",
                       plot_bgcolor="rgba(0,0,0,0)",
                       font=dict(family="DM Sans, sans-serif", color=INK),
                       title=dict(font=dict(size=15), x=0))
@@ -190,225 +189,351 @@ def cap_row(name, A, bsa, bsb):
 
 
 
-# ------------------------------------------------------------ halaman variabel
+# ------------------------------------------------------------ tampilan
+APP_TITLE = "KAPABILITAS PROSES PRODUKSI KOPI ARABIKA"
+BLUE, GREEN, AMBER, RED, PLUM = "#4EA1D3", "#3FB68B", "#F2B84B", "#FF6B6B", "#B04A6B"
+VARS = {"Kadar Air": ("kadar_air", "Kadar Air (%)"), "Jumlah Cacat": ("jumlah_cacat", "Jumlah Cacat (gram)")}
 
-def render_variable(label, col, bsa, bsb, A):
+CSS = """
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+.stApp {background:linear-gradient(160deg,#0B1E33 0%,#112C49 100%); color:#EAF4FF; font-family:'DM Sans',sans-serif;}
+[data-testid="stHeader"] {background:transparent;}
+[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] {display:none;}
+footer, #MainMenu {visibility:hidden;}
+.block-container {padding-top:0 !important; max-width:1400px;}
+h1,h2,h3,h4,h5 {color:#EAF4FF;}
 
-    st.markdown("#### 1. Peta kendali MR dan I")
+/* navbar */
+.st-key-navbar {background:#08192B; border-bottom:2px solid #4EA1D3; padding:10px 18px 6px 18px;
+                margin:0 -4rem 26px -4rem;}
+.brand {font-weight:700; letter-spacing:.06em; font-size:1.05rem; padding-top:8px; color:#EAF4FF;}
+.st-key-navbar button {border:none; background:transparent; color:#CFE3F5; font-weight:600;}
+.st-key-navbar button[kind="primary"], .st-key-navbar [data-testid="stBaseButton-primary"] {
+    background:#4EA1D3; color:#06203A;}
+
+/* beranda */
+.hero-title {text-align:center; font-size:2.3rem; font-weight:700; line-height:1.25; margin:30px auto 10px auto; max-width:900px;}
+.hero-subtitle {text-align:center; color:#B9D4EA; font-size:1.1rem; margin:0 auto 34px auto; max-width:820px;}
+.instruction-box {background:rgba(78,161,211,.08); border:1px solid rgba(78,161,211,.35); border-radius:14px;
+                  padding:28px 34px; max-width:820px; margin:0 auto 18px auto;}
+.instruction-box h3 {text-align:center; margin:0 0 22px 0; padding-bottom:10px; border-bottom:1px solid #4EA1D3; color:#EAF4FF;}
+.step-item {display:flex; align-items:flex-start; gap:16px; margin-bottom:16px;}
+.step-num {flex:0 0 34px; height:34px; border-radius:50%; background:#4EA1D3; color:#06203A; font-weight:700;
+           display:flex; align-items:center; justify-content:center;}
+.step-text {padding-top:5px; line-height:1.5;}
+
+/* panel analisis */
+[class*="st-key-panel_"] {background:rgba(78,161,211,.07); border:1px solid rgba(78,161,211,.30);
+                          border-radius:14px; padding:16px 16px 10px 16px;}
+.card-title {font-size:1.15rem; font-weight:700; margin:0 0 6px 0; color:#EAF4FF;}
+.input-label {font-size:.85rem; font-weight:600; color:#B9D4EA; margin:8px 0 0 0;}
+.small-muted {font-size:.78rem; color:#9DB9D1; margin:6px 0 12px 0; line-height:1.45;}
+.st-key-tpl button {background:#243B55; color:#EAF4FF; border:1px solid rgba(78,161,211,.4);}
+.st-key-export button {background:#2E9E6B; color:#fff; border:none;}
+
+/* KPI */
+.kpi-card {background:rgba(8,25,43,.55); border:1px solid rgba(78,161,211,.28); border-radius:12px;
+           padding:12px 12px 12px 14px; margin-bottom:12px;}
+.kpi-title {font-size:1.05rem; font-weight:700; color:#4EA1D3;}
+.kpi-sub {font-size:.78rem; color:#9DB9D1; margin-bottom:2px;}
+.kpi-value {font-size:2.1rem; font-weight:700; line-height:1.2; font-variant-numeric:tabular-nums;}
+.pill {display:inline-block; padding:2px 10px; border-radius:99px; font-size:.76rem; font-weight:600;}
+.pill.ok {background:rgba(63,182,139,.18); color:#7FE0B8;}
+.pill.warn {background:rgba(242,184,75,.18); color:#F6CE80;}
+.pill.bad {background:rgba(255,107,107,.18); color:#FF9C9C;}
+.pill.na {background:rgba(157,185,209,.18); color:#B9D4EA;}
+.concl {border-radius:10px; padding:10px 12px; font-size:.85rem; line-height:1.45; margin-top:4px;}
+.concl.ok {background:rgba(63,182,139,.14); border-left:4px solid #3FB68B;}
+.concl.warn {background:rgba(242,184,75,.14); border-left:4px solid #F2B84B;}
+.concl.bad {background:rgba(255,107,107,.14); border-left:4px solid #FF6B6B;}
+.concl.na {background:rgba(157,185,209,.12); border-left:4px solid #9DB9D1;}
+
+/* penjelasan */
+.explain {background:rgba(8,25,43,.5); border-left:4px solid #4EA1D3; border-radius:8px;
+          padding:12px 16px; margin:10px 0 14px 0; font-size:.93rem; line-height:1.6; color:#DCEBF7;}
+.explain .ex-t {font-weight:700; color:#4EA1D3; margin-bottom:4px; font-size:.82rem;
+                letter-spacing:.08em; text-transform:uppercase;}
+.explain p {margin:0 0 8px 0;}
+.explain table {width:100%; border-collapse:collapse; font-size:.88rem; margin:6px 0 10px 0;}
+.explain th, .explain td {border-bottom:1px solid rgba(78,161,211,.25); padding:6px 8px; text-align:left;}
+.explain th {color:#9DB9D1; font-weight:600;}
+</style>
+"""
+
+
+def idn(x, nd=2):
+    return f"{x:.{nd}f}".replace(".", ",")
+
+
+def pill(text, kind):
+    return f'<span class="pill {kind}">{text}</span>'
+
+
+def explain(title, body):
+    st.markdown(f'<div class="explain"><div class="ex-t">{title}</div>{body}</div>', unsafe_allow_html=True)
+
+
+def goto(page):
+    st.session_state["page"] = page
+
+
+# ------------------------------------------------------------ teks penjelasan
+def spec_in_scale(A, bsa, bsb):
+    tf = A["tf"]
+    if A["cap"] and tf and "bsa_t" in tf and (A["scale"] or "").startswith("data transformasi"):
+        return tf["bsa_t"], tf["bsb_t"]
+    return bsa, bsb
+
+
+def txt_control(A):
+    base = ("<p><b>Peta I</b> menampilkan nilai setiap produksi. <b>Peta MR</b> menampilkan selisih antara dua "
+            "produksi yang berurutan, yaitu seberapa besar loncatan dari satu batch ke batch berikutnya. "
+            "Garis hijau adalah rata-rata proses, sedangkan garis merah putus-putus adalah batas kendali "
+            "(sekitar 3 simpangan baku dari rata-rata).</p>"
+            "<p>Selama semua titik berada di antara dua garis merah, proses dianggap <b>stabil</b> dan "
+            "variasinya hanya variasi alami. Titik bertanda x merah berarti ada penyebab khusus, misalnya "
+            "bahan baku, kondisi penjemuran, atau kesalahan operator, yang perlu ditelusuri. "
+            "Batas kendali dihitung dari data, sedangkan batas spesifikasi (BSA dan BSB) ditetapkan oleh standar produk, "
+            "jadi keduanya berbeda.</p>")
     if A["removed"]:
-        st.warning(f"{len(A['removed'])} titik di luar kendali dihapus sementara dari perhitungan. "
-                   "Penyebabnya (assignable causes) tetap perlu ditelusuri.")
-        st.dataframe(pd.DataFrame(A["removed"]), width="stretch", hide_index=True)
+        it = max(r["iterasi"] for r in A["removed"])
+        base += (f"<p><b>Hasil pada data Anda:</b> {len(A['removed'])} titik di luar batas kendali dihapus sementara "
+                 f"dalam {it} iterasi, sehingga peta di atas dihitung dari {A['n']} data yang tersisa. "
+                 "Penyebab titik-titik tersebut tetap perlu ditelusuri.</p>")
+    else:
+        base += "<p><b>Hasil pada data Anda:</b> seluruh titik berada dalam batas kendali, proses stabil.</p>"
+    return base
+
+
+def txt_normal(A):
+    p0 = A["norm"][1]
+    t = ("<p>Cp dan Cpk mengandaikan data menyebar mengikuti kurva lonceng (distribusi normal). "
+         "Uji Kolmogorov-Smirnov (Lilliefors) memeriksa hal itu: bila <b>p-value lebih besar dari 0,05</b>, "
+         "data dianggap normal. Pada <b>Q-Q plot</b>, titik yang mengikuti garis lurus berarti data normal, "
+         "sedangkan titik yang melengkung berarti data miring atau tidak normal.</p>")
+    if p0 > ALPHA:
+        t += f"<p><b>Hasil pada data Anda:</b> p-value = {idn(p0, 3)}, data dapat dianggap normal. Cp dan Cpk dihitung dari data asli.</p>"
+    else:
+        t += (f"<p><b>Hasil pada data Anda:</b> p-value = {idn(p0, 3)}, data tidak normal. "
+              "Nilai Cp dan Cpk dari data asli tidak dapat dipercaya, sehingga transformasi diperlukan.</p>")
+    return t
+
+
+TXT_TF = ("<p>Transformasi mengubah skala data (misalnya mendekati akar atau logaritma) supaya bentuk sebarannya "
+          "mendekati normal. <b>Peta kendali tetap memakai data asli</b>. Transformasi hanya dipakai untuk menghitung Cp dan Cpk, "
+          "dan batas spesifikasi ikut diubah dengan rumus yang sama, sehingga kesimpulan kapabilitasnya tetap sahih. "
+          "Angka rata-rata dan simpangan baku pada skala ini tidak sama dengan satuan aslinya.</p>")
+
+
+def txt_cap(A, col, label, bsa, bsb):
+    c = A["cap"]
+    if c is None:
+        return ("<p>Cp dan Cpk belum dapat dihitung karena proses belum terkendali atau data belum berdistribusi normal. "
+                "Aktifkan transformasi pada panel Indeks Kapabilitas bila tersedia.</p>")
+    sa, sb = spec_in_scale(A, bsa, bsb)
+    width = sa - sb
+    used = 6 * c["sigma"] / width * 100
+    pos = (c["mu"] - sb) / width * 100
+    out = []
+    if c["cp"] > 1:
+        out.append(f"<p><b>Presisi (Cp = {idn(c['cp'])}).</b> Sebaran hasil produksi hanya memakai sekitar {used:.0f}% "
+                   "dari lebar spesifikasi, jadi hasil produksi cukup rapat dan masih ada ruang aman di dalam batas. "
+                   "Presisi baik.</p>")
+    else:
+        out.append(f"<p><b>Presisi (Cp = {idn(c['cp'])}).</b> Sebaran hasil produksi memakai sekitar {used:.0f}% "
+                   "dari lebar spesifikasi (idealnya kurang dari 100%). Sebaran sebesar itu membuat sebagian hasil "
+                   "berpeluang keluar batas, bahkan bila rata-rata sudah tepat di tengah. Presisi belum memadai: kurangi "
+                   "sumber variasi antar batch.</p>")
+    if col == "jumlah_cacat":
+        k = "baik" if c["cpa"] > 1 else "belum memadai"
+        out.append(f"<p><b>Akurasi (Cpk = {idn(c['cpk'])}).</b> Untuk jumlah cacat, makin sedikit makin baik, sehingga "
+                   f"rata-rata yang dekat BSB (0 gram) tidak masalah. Perhatikan sisi atas: CpA = {idn(c['cpa'])}, "
+                   f"artinya jarak rata-rata ke BSA masih {k} dibanding variasi prosesnya.</p>")
+    else:
+        sisi = "BSA (batas atas)" if c["cpa"] < c["cpb"] else "BSB (batas bawah)"
+        if c["cpk"] > 1:
+            out.append(f"<p><b>Akurasi (Cpk = {idn(c['cpk'])}).</b> Rata-rata proses berada pada sekitar {pos:.0f}% "
+                       "dari rentang spesifikasi (50% berarti tepat di tengah), cukup jauh dari kedua batas. Akurasi baik.</p>")
+        elif abs(pos - 50) <= 10:
+            out.append(f"<p><b>Akurasi (Cpk = {idn(c['cpk'])}).</b> Rata-rata proses berada pada sekitar {pos:.0f}% "
+                       "dari rentang spesifikasi, sudah dekat dengan tengah (50%). Jadi Cpk yang rendah terutama "
+                       "disebabkan oleh <b>variasi yang lebar</b> (presisi), bukan oleh posisi rata-rata. "
+                       "Memperbaiki variasi akan menaikkan Cp maupun Cpk.</p>")
+        else:
+            geser = f" Targetkan rata-rata sekitar {idn((bsa + bsb) / 2)}." if sa == bsa else ""
+            out.append(f"<p><b>Akurasi (Cpk = {idn(c['cpk'])}).</b> Rata-rata proses berada pada sekitar {pos:.0f}% "
+                       f"dari rentang spesifikasi, terlalu dekat dengan {sisi}. Akurasi belum memadai: geser "
+                       f"rata-rata ke tengah rentang.{geser}</p>")
+    if c["cp"] > c["cpk"] + 0.05 and col != "jumlah_cacat":
+        out.append("<p>Cpk lebih kecil dari Cp, artinya masalah utamanya ada pada <b>posisi rata-rata</b> "
+                   "(akurasi), bukan pada variasi.</p>")
+    if A["scale"] and A["scale"].startswith("data transformasi"):
+        out.append("<p><i>Perhitungan memakai data hasil transformasi, sehingga persentase di atas dinyatakan pada skala transformasi.</i></p>")
+    return "".join(out)
+
+
+def conclusion_html(A, col):
+    c = A["cap"]
+    if c is None:
+        return '<div class="concl na"><b>Kesimpulan</b><br>Kapabilitas belum dapat dinilai.</div>'
+    cp, cpk = c["cp"], c["cpk"]
+    if cp > 1 and cpk > 1:
+        k, t = "ok", "Proses <b>kapabel</b>: presisi dan akurasi sudah memenuhi."
+    elif cp > 1 and col == "jumlah_cacat":
+        k, t = "warn", "Variasi sempit, tetapi rata-rata <b>terlalu dekat BSA</b>. Turunkan jumlah cacat."
+    elif cp > 1:
+        k, t = "warn", "Presisi baik, <b>akurasi belum</b>. Geser rata-rata ke tengah spesifikasi."
+    else:
+        k, t = "bad", "Proses <b>belum kapabel</b>: variasi terlalu lebar untuk spesifikasi."
+    return f'<div class="concl {k}"><b>Kesimpulan</b><br>{t}</div>'
+
+
+# ------------------------------------------------------------ halaman beranda
+def page_beranda():
+    st.markdown("""
+<div class="hero-title">Selamat Datang di Dashboard Analisis Kapabilitas Proses Produksi Kopi Arabika</div>
+<div class="hero-subtitle">Sistem monitoring dan evaluasi kemampuan proses produksi menggunakan peta kendali
+Individual-Moving Range (I-MR), dengan variabel kadar air dan jumlah cacat</div>
+<div class="instruction-box"><h3>Petunjuk Penggunaan</h3>
+<div class="step-item"><div class="step-num">1</div><div class="step-text">Unduh <b>Template Excel</b> pada menu Analisis agar format data sesuai (kolom no, tanggal, kadar_air, jumlah_cacat).</div></div>
+<div class="step-item"><div class="step-num">2</div><div class="step-text">Masukkan <b>Batas Spesifikasi Atas (BSA)</b> dan <b>Batas Spesifikasi Bawah (BSB)</b> untuk kadar air dan jumlah cacat sesuai standar produk.</div></div>
+<div class="step-item"><div class="step-num">3</div><div class="step-text">Tentukan rentang tanggal pengamatan pada menu <b>Periode</b>.</div></div>
+<div class="step-item"><div class="step-num">4</div><div class="step-text">Unggah file Excel berisi data produksi, lalu klik tombol <b>Update</b>.</div></div>
+<div class="step-item"><div class="step-num">5</div><div class="step-text">Pilih variabel, lalu perhatikan <b>Peta Kendali I-MR</b>. Titik berwarna merah berada di luar batas kendali dan dihapus sementara dari perhitungan; telusuri penyebabnya.</div></div>
+<div class="step-item"><div class="step-num">6</div><div class="step-text">Periksa uji normalitas (gunakan transformasi bila data tidak normal), lalu lihat nilai <b>Cp dan Cpk</b> di panel kanan untuk mengetahui presisi dan akurasi proses.</div></div>
+</div>""", unsafe_allow_html=True)
+    a, b, c = st.columns([3, 2, 3])
+    b.button("Mulai Analisis Data »", type="primary", width="stretch", key="start", on_click=goto, args=("Analisis",))
+
+
+# ------------------------------------------------------------ bagian halaman analisis
+def center_panel(A, label):
+    st.markdown('<div class="card-title">Peta Kendali I-MR</div>', unsafe_allow_html=True)
     show(st, plot_imr(A["res"], label), width="stretch")
+    if not A["controlled"] or A["n"] < MIN_N:
+        st.markdown(pill("Proses belum terkendali", "bad") + " Data tersisa terlalu sedikit atau tidak kunjung terkendali; "
+                    "kapabilitas tidak dapat dihitung.", unsafe_allow_html=True)
+    elif A["removed"]:
+        st.markdown(pill(f"{len(A['removed'])} titik dihapus sementara", "warn") +
+                    " Titik di luar batas kendali dikeluarkan dari perhitungan. Telusuri penyebabnya.",
+                    unsafe_allow_html=True)
+        with st.expander("Lihat titik yang dihapus"):
+            st.dataframe(pd.DataFrame(A["removed"]), width="stretch", hide_index=True)
+    else:
+        st.markdown(pill("Proses terkendali", "ok") + " Seluruh titik berada dalam batas kendali.",
+                    unsafe_allow_html=True)
     r = A["res"].iloc[0]
-    st.caption(f"I: BKA {r.UCL_I:.3f} | GT {r.CL_I:.3f} | BKB {r.LCL_I:.3f}   ||   "
-               f"MR: BKA {r.UCL_MR:.3f} | GT {r.CL_MR:.3f} | BKB 0")
+    st.caption(f"Peta I: BKA {r.UCL_I:.3f} | GT {r.CL_I:.3f} | BKB {r.LCL_I:.3f}    "
+               f"Peta MR: BKA {r.UCL_MR:.3f} | GT {r.CL_MR:.3f} | BKB 0")
     with st.expander("Peta kendali awal (sebelum penghapusan titik)"):
         show(st, plot_imr(A["res0"], label), width="stretch")
+    explain("Cara membaca peta kendali", txt_control(A))
 
-    if not A["controlled"] or A["n"] < MIN_N:
-        st.error("Proses belum terkendali atau data tersisa terlalu sedikit "
-                 f"(< {MIN_N}). Analisis kapabilitas tidak dapat dilakukan.")
-        return A
-    if A["n"] < 20:
-        st.warning(f"Data tersisa hanya {A['n']} observasi, hasil kurang andal.")
 
-    st.markdown("#### 2. Uji normalitas (Kolmogorov-Smirnov/Lilliefors)")
-    stat0, p0 = A["norm"]
-    x = A["d"][col].values
-    st.write(f"Data asli: D = {stat0:.4f}, p-value = {p0:.4f} "
-             f"({'normal' if p0 > ALPHA else 'tidak normal'}, α = {ALPHA})")
-    if p0 <= ALPHA:
-        v = st.toggle("Terapkan transformasi (hanya untuk Cp dan Cpk)",
-                      value=st.session_state.get(f"tfp_{col}", True), key=f"tf_{col}")
+def right_panel(A, col):
+    st.markdown('<div class="card-title">Indeks Kapabilitas</div>', unsafe_allow_html=True)
+    c = A["cap"]
+    cp_v = idn(c["cp"]) if c else "-"
+    cpk_v = idn(c["cpk"]) if c else "-"
+    cp_p = pill("Presisi baik", "ok") if c and c["cp"] > 1 else (pill("Presisi kurang", "bad") if c else pill("Belum dihitung", "na"))
+    ok_t, bad_t = ("Jauh dari BSA", "Dekat BSA") if col == "jumlah_cacat" else ("Akurasi baik", "Akurasi kurang")
+    ck_p = pill(ok_t, "ok") if c and c["cpk"] > 1 else (pill(bad_t, "bad") if c else pill("Belum dihitung", "na"))
+    st.markdown(f'<div class="kpi-card"><div class="kpi-title">Cp</div><div class="kpi-sub">Presisi (variasi)</div>'
+                f'<div class="kpi-value">{cp_v}</div>{cp_p}</div>'
+                f'<div class="kpi-card"><div class="kpi-title">Cpk</div><div class="kpi-sub">Akurasi (ketepatan rata-rata)</div>'
+                f'<div class="kpi-value">{cpk_v}</div>{ck_p}</div>', unsafe_allow_html=True)
+    if c:
+        st.caption(f"CpA = {idn(c['cpa'])} | CpB = {idn(c['cpb'])}" if c["cpb"] is not None else f"CpA = {idn(c['cpa'])}")
+    st.markdown(conclusion_html(A, col), unsafe_allow_html=True)
+    if A["norm"] and A["norm"][1] <= ALPHA:
+        st.write("")
+        v = st.toggle("Transformasi data", value=st.session_state.get(f"tfp_{col}", True), key=f"tf_{col}",
+                      help="Data tidak normal. Transformasi hanya dipakai untuk menghitung Cp dan Cpk.")
         st.session_state[f"tfp_{col}"] = v
+
+
+def panel_capability_explain(A, col, label, bsa, bsb):
+    explain("Memahami presisi dan akurasi",
+            "<p>Bayangkan produksi seperti menembak papan target, dengan bagian tengah rentang spesifikasi sebagai sasaran. "
+            "<b>Presisi</b> menunjukkan seberapa rapat tembakan berkumpul (variasi kecil). <b>Akurasi</b> menunjukkan seberapa dekat "
+            "pusat kumpulan tembakan itu dengan sasaran. Keduanya bisa berbeda: tembakan bisa rapat tetapi meleset dari sasaran.</p>"
+            "<table><tr><th>Kondisi</th><th>Gambaran</th><th>Nilai indeks</th><th>Tindakan</th></tr>"
+            "<tr><td>Presisi baik, akurasi baik</td><td>Rapat dan tepat di tengah</td><td>Cp &gt; 1 dan Cpk &gt; 1</td><td>Pertahankan proses</td></tr>"
+            "<tr><td>Presisi baik, akurasi kurang</td><td>Rapat tetapi bergeser</td><td>Cp &gt; 1 dan Cpk &le; 1</td><td>Geser rata-rata ke tengah</td></tr>"
+            "<tr><td>Presisi kurang</td><td>Tersebar lebar</td><td>Cp &le; 1</td><td>Kurangi variasi proses</td></tr></table>"
+            "<p><b>Cp</b> = lebar spesifikasi dibagi lebar sebaran proses (6 simpangan baku); mengukur presisi tanpa memedulikan posisi rata-rata. "
+            "<b>Cpk</b> = jarak rata-rata ke batas spesifikasi terdekat dibagi 3 simpangan baku; mengukur presisi sekaligus akurasi. "
+            "Cpk tidak pernah lebih besar dari Cp. Proses dinilai kapabel bila nilainya lebih dari 1.</p>"
+            f"<p><b>Hasil untuk {label}:</b></p>" + txt_cap(A, col, label, bsa, bsb))
+
+
+def tab_normal(A, col, label):
+    if not A["norm"]:
+        st.info("Uji normalitas dilakukan setelah proses terkendali.")
+        return
+    x = A["d"][col].values
+    st.markdown(f"**Data asli**: D = {idn(A['norm'][0], 4)}, p-value = {idn(A['norm'][1], 4)} "
+                f"({'normal' if A['norm'][1] > ALPHA else 'tidak normal'}, α = 0,05)")
     c1, c2 = st.columns(2)
     show(c1, hist_fig(x, "Histogram data asli"), width="stretch")
     show(c2, qq_fig(x, "Q-Q plot data asli"), width="stretch")
-
+    explain("Cara membaca uji normalitas", txt_normal(A))
     tf = A["tf"]
     if tf:
-        st.write(f"Transformasi **{tf['name']}**, λ = {tf['lam']:.4f}. Setelah transformasi: "
-                 f"D = {tf['stat']:.4f}, p-value = {tf['p']:.4f} "
-                 f"({'normal' if tf['p'] > ALPHA else 'masih tidak normal'}).")
+        st.markdown(f"**Setelah transformasi {tf['name']}** (λ = {idn(tf['lam'], 4)}): D = {idn(tf['stat'], 4)}, "
+                    f"p-value = {idn(tf['p'], 4)} ({'normal' if tf['p'] > ALPHA else 'masih tidak normal'})")
         c3, c4 = st.columns(2)
         show(c3, hist_fig(tf["xt"], "Histogram setelah transformasi"), width="stretch")
         show(c4, qq_fig(tf["xt"], "Q-Q plot setelah transformasi"), width="stretch")
         if "bsa_t" in tf:
             st.caption(f"Batas spesifikasi setelah transformasi: BSA = {tf['bsa_t']:.4f}"
                        + (f", BSB = {tf['bsb_t']:.4f}" if tf["bsb_t"] is not None else ""))
-
-    st.markdown("#### 3. Indeks kapabilitas proses")
-    c = A["cap"]
-    if c is None:
-        st.error("Data tidak berdistribusi normal, sehingga Cp dan Cpk tidak valid. "
-                 "Aktifkan transformasi atau gunakan pendekatan distribusi non-normal.")
-        return A
-    st.caption(f"Dihitung dari {A['scale']}; σ̂ = MR̄/d₂ = {c['sigma']:.4f}")
-    m = st.columns(4)
-    m[0].metric("Cp (presisi)", fmt(c["cp"]))
-    m[1].metric("Cpk (akurasi)", fmt(c["cpk"]))
-    m[2].metric("CpA", fmt(c["cpa"]))
-    m[3].metric("CpB", fmt(c["cpb"]))
-    key = c["cp"] if c["cp"] is not None else c["cpk"]
-    if bsb is None:
-        st.info("Spesifikasi satu sisi: hanya CpA/Cpk yang dihitung, Cp tidak didefinisikan.")
-    st.markdown(chip(key), unsafe_allow_html=True)
-    return A
-
-# ------------------------------------------------------------ tampilan
-SAGE, TERRA, OCHRE, BROWN = "#4F6F52", "#B5532B", "#D9A441", "#7A4A2B"
-BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
-
-CSS = """
-<style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap');
-.stApp {background:#F6F1EA; color:#2B1D14; font-family:'DM Sans', sans-serif;}
-[data-testid="stHeader"] {background:transparent;}
-footer, #MainMenu {visibility:hidden;}
-.block-container {padding-top:2.4rem; max-width:1240px;}
-h1, h2, h3 {font-family:'Fraunces', serif !important; color:#2B1D14; letter-spacing:-0.01em;}
-h4 {font-family:'Fraunces', serif !important; font-size:1.25rem !important; margin-top:1.8rem !important;
-    padding-bottom:.35rem; border-bottom:1px solid rgba(43,29,20,.18);}
-[data-testid="stSidebar"] {background:#2B1D14;}
-[data-testid="stSidebar"] * {color:#EADFD0;}
-[data-testid="stSidebar"] hr {border-color:rgba(234,223,208,.18);}
-.wm {padding:4px 4px 18px 4px; margin-bottom:14px; border-bottom:1px solid rgba(234,223,208,.18);}
-.wm-top {font-size:.68rem; letter-spacing:.16em; text-transform:uppercase; color:#C9B8A3 !important;}
-.wm-name {font-family:'Fraunces', serif; font-size:2.1rem; line-height:1.05; color:#F6F1EA !important;}
-.wm-sub {font-size:.82rem; margin-top:6px; color:#C9B8A3 !important;}
-.eyebrow {font-size:.74rem; letter-spacing:.14em; text-transform:uppercase; color:#8A7566;}
-.ptitle {font-family:'Fraunces', serif; font-size:2.5rem; font-weight:600; margin:2px 0 2px 0; line-height:1.1;}
-.meta {color:#6B5B4E; font-size:.95rem; margin-bottom:22px;}
-.kpi {border-left:3px solid #B5532B; padding:2px 0 2px 14px; margin-bottom:10px;}
-.kpi-l {font-size:.72rem; letter-spacing:.1em; text-transform:uppercase; color:#8A7566;}
-.kpi-v {font-family:'Fraunces', serif; font-size:2.1rem; line-height:1.2; font-variant-numeric:tabular-nums;}
-.kpi-c {font-size:.85rem; color:#6B5B4E;}
-.sec {font-family:'Fraunces', serif; font-size:1.2rem; margin:26px 0 2px 0;}
-.chip {display:inline-block; padding:3px 12px; border-radius:99px; font-size:.82rem; font-weight:600;}
-.chip.ok {background:#DCE8DC; color:#2F4A33;}
-.chip.bad {background:#F3D9CF; color:#8A3414;}
-.chip.na {background:#E7DED2; color:#6B5B4E;}
-[data-testid="stMetricValue"] {font-family:'Fraunces', serif;}
-hr {border-color:rgba(43,29,20,.15);}
-</style>
-"""
+        explain("Tentang transformasi", TXT_TF)
 
 
-def tgl(d):
-    return f"{d.day} {BULAN[d.month - 1]} {d.year}"
-
-
-def chip(idx):
-    if idx is None:
-        return '<span class="chip na">Belum dapat dihitung</span>'
-    if idx > 1:
-        return '<span class="chip ok">Kapabel (indeks &gt; 1)</span>'
-    return '<span class="chip bad">Belum kapabel (indeks &le; 1)</span>'
-
-
-def cap_key(cap):
-    if not cap:
-        return None
-    return cap["cp"] if cap["cp"] is not None else cap["cpk"]
-
-
-def kpi(container, label, value, caption="", color=TERRA):
-    container.markdown(f'<div class="kpi" style="border-color:{color}"><div class="kpi-l">{label}</div>'
-                       f'<div class="kpi-v">{value}</div><div class="kpi-c">{caption}</div></div>',
-                       unsafe_allow_html=True)
-
-
-def section(container, text):
-    container.markdown(f'<div class="sec">{text}</div>', unsafe_allow_html=True)
-
-
-def page_header(title, meta=""):
-    st.markdown(f'<div class="eyebrow">Kopi arabika natural anaerobic &middot; Peta kendali I-MR</div>'
-                f'<div class="ptitle">{title}</div><div class="meta">{meta}</div>', unsafe_allow_html=True)
-
-
-def status_counts(df, bsb_ka, bsa_ka, bsb_cc, bsa_cc):
-    ka_ok = (df["kadar_air"] >= bsb_ka) & (df["kadar_air"] <= bsa_ka)
-    cc_ok = (df["jumlah_cacat"] >= bsb_cc) & (df["jumlah_cacat"] <= bsa_cc)
-    return [("Lolos keduanya", int((ka_ok & cc_ok).sum()), SAGE),
-            ("Gagal kadar air saja", int((~ka_ok & cc_ok).sum()), OCHRE),
-            ("Gagal cacat saja", int((ka_ok & ~cc_ok).sum()), TERRA),
-            ("Gagal keduanya", int((~ka_ok & ~cc_ok).sum()), "#7A2E1D")]
-
-
-# ------------------------------------------------------------ halaman
-def page_home(df, A_ka, A_cc, bsb_ka, bsa_ka, bsb_cc, bsa_cc):
-    view = st.radio("Tampilan", ["Grafik", "Tabel data"], horizontal=True, label_visibility="collapsed")
-    ck, cc_ = A_ka["cap"], A_cc["cap"]
-    c = st.columns(5)
-    kpi(c[0], "Jumlah produksi", len(df), "batch pada periode")
-    kpi(c[1], "Rata-rata kadar air", f"{df['kadar_air'].mean():.2f}", "persen")
-    kpi(c[2], "Rata-rata cacat", f"{df['jumlah_cacat'].mean():.1f}", "gram per sampel")
-    kpi(c[3], "Kadar air  Cp / Cpk", f"{ck['cp']:.2f} / {ck['cpk']:.2f}" if ck else "-",
-        chip(cap_key(ck)), SAGE if (cap_key(ck) or 0) > 1 else TERRA)
-    kpi(c[4], "Cacat  Cp / Cpk", f"{cc_['cp']:.2f} / {cc_['cpk']:.2f}" if cc_ else "-",
-        chip(cap_key(cc_)), SAGE if (cap_key(cc_) or 0) > 1 else TERRA)
-
-    if view == "Tabel data":
-        st.dataframe(df, width="stretch", hide_index=True)
-        return
-
-    ka, cc = df["kadar_air"], df["jumlah_cacat"]
-    l, r = st.columns(2)
-    section(l, "Kadar air per produksi")
-    fig = go.Figure(go.Scatter(x=df["no"], y=ka, mode="lines+markers", line=dict(color=BROWN, width=2),
-                               marker=dict(size=6)))
-    fig.add_hrect(y0=bsb_ka, y1=bsa_ka, fillcolor=SAGE, opacity=0.10, line_width=0)
-    for v, t in [(bsb_ka, "BSB"), (bsa_ka, "BSA")]:
-        fig.add_hline(y=v, line_dash="dash", line_color=TERRA, annotation_text=t)
-    fig.update_layout(height=360, margin=dict(t=10, b=10), xaxis_title="Produksi ke-", yaxis_title="%")
-    show(l, fig, width="stretch")
-
-    section(r, "Jumlah cacat per produksi")
-    warna = [TERRA if (v > bsa_cc or v < bsb_cc) else BROWN for v in cc]
-    fig2 = go.Figure(go.Bar(x=df["no"], y=cc, marker_color=warna))
-    fig2.add_hline(y=bsa_cc, line_dash="dash", line_color=TERRA, annotation_text="BSA")
-    fig2.update_layout(height=360, margin=dict(t=10, b=10), xaxis_title="Produksi ke-", yaxis_title="gram")
-    show(r, fig2, width="stretch")
-
-    section(st, "Status batch terhadap spesifikasi")
-    tiles = st.columns(4)
-    for col, (nama, n, warna_t) in zip(tiles, status_counts(df, bsb_ka, bsa_ka, bsb_cc, bsa_cc)):
-        kpi(col, nama, n, f"{n / len(df) * 100:.1f}% dari batch", warna_t)
-
-
-def page_cacat(df, bsb_ka, bsa_ka, bsb_cc, bsa_cc, berat):
+def tab_cacat(df, bsb_ka, bsa_ka, bsb_cc, bsa_cc, berat):
     ka, cc = df["kadar_air"], df["jumlah_cacat"]
     bawah, atas = int((ka < bsb_ka).sum()), int((ka > bsa_ka).sum())
-    cc_bawah, cc_atas = int((cc < bsb_cc).sum()), int((cc > bsa_cc).sum())
-    st.caption("Dihitung dari seluruh batch pada periode terpilih, termasuk titik yang dihapus dari peta kendali.")
+    cb, ca = int((cc < bsb_cc).sum()), int((cc > bsa_cc).sum())
+    ka_ok = (ka >= bsb_ka) & (ka <= bsa_ka)
+    cc_ok = (cc >= bsb_cc) & (cc <= bsa_cc)
+    sc = [("Lolos keduanya", int((ka_ok & cc_ok).sum()), GREEN), ("Gagal kadar air saja", int((~ka_ok & cc_ok).sum()), AMBER),
+          ("Gagal cacat saja", int((ka_ok & ~cc_ok).sum()), RED), ("Gagal keduanya", int((~ka_ok & ~cc_ok).sum()), PLUM)]
     p1, p2, p3 = st.columns(3)
-    show(p1, px.pie(names=["Di bawah BSB", "Di atas BSA", "Sesuai"],
-                    values=[bawah, atas, len(df) - bawah - atas], hole=0.45, title="Kadar air",
-                    color_discrete_sequence=[OCHRE, TERRA, SAGE]), width="stretch")
-    show(p2, px.pie(names=["Di bawah BSB", "Di atas BSA", "Sesuai"],
-                    values=[cc_bawah, cc_atas, len(df) - cc_bawah - cc_atas], hole=0.45,
-                    title="Jumlah cacat", color_discrete_sequence=[OCHRE, TERRA, SAGE]), width="stretch")
-    sc = status_counts(df, bsb_ka, bsa_ka, bsb_cc, bsa_cc)
+    show(p1, px.pie(names=["Di bawah BSB", "Di atas BSA", "Sesuai"], values=[bawah, atas, len(df) - bawah - atas],
+                    hole=0.45, title="Kadar air", color_discrete_sequence=[AMBER, RED, GREEN]), width="stretch")
+    show(p2, px.pie(names=["Di bawah BSB", "Di atas BSA", "Sesuai"], values=[cb, ca, len(df) - cb - ca],
+                    hole=0.45, title="Jumlah cacat", color_discrete_sequence=[AMBER, RED, GREEN]), width="stretch")
     show(p3, px.pie(names=[x[0] for x in sc], values=[x[1] for x in sc], hole=0.45, title="Gabungan",
                     color_discrete_sequence=[x[2] for x in sc]), width="stretch")
     pct = df.assign(cacat_pct=cc / berat * 100)
-    fig = px.line(pct, x="no", y="cacat_pct", markers=True, color_discrete_sequence=[BROWN],
+    fig = px.line(pct, x="no", y="cacat_pct", markers=True, color_discrete_sequence=[BLUE],
                   title=f"Persentase cacat per batch (gram / {berat:g} g x 100%)")
-    fig.add_hline(y=bsa_cc / berat * 100, line_dash="dash", line_color=TERRA, annotation_text="BSA")
-    if bsb_cc > 0:
-        fig.add_hline(y=bsb_cc / berat * 100, line_dash="dash", line_color=OCHRE, annotation_text="BSB")
+    fig.add_hline(y=bsa_cc / berat * 100, line_dash="dash", line_color="#FF7B7B", annotation_text="BSA")
     show(st, fig, width="stretch")
-    st.write(f"Rata-rata cacat: **{pct['cacat_pct'].mean():.2f}%** dari berat sampel.")
+    gagal = len(df) - sc[0][1]
+    explain("Cara membaca diagram Cacat (%)",
+            "<p>Diagram lingkaran menunjukkan proporsi batch yang <b>sesuai</b> atau <b>keluar spesifikasi</b> "
+            "(di bawah BSB atau di atas BSA) pada data yang diamati. Berbeda dengan Cp dan Cpk yang memperkirakan "
+            "kemampuan proses ke depan, angka ini adalah fakta dari batch yang sudah diproduksi. "
+            "Grafik garis di bawahnya menunjukkan persentase cacat tiap batch terhadap berat sampel uji.</p>"
+            f"<p><b>Hasil pada data Anda:</b> {gagal} dari {len(df)} batch ({idn(gagal / len(df) * 100, 1)}%) tidak memenuhi "
+            f"setidaknya satu spesifikasi. Rata-rata cacat adalah {idn(pct['cacat_pct'].mean())}% dari berat sampel.</p>")
 
 
-def page_export(df, A_ka, A_cc, bsb_ka, bsa_ka, bsb_cc, bsa_cc):
-    summ = pd.DataFrame([cap_row("Kadar Air", A_ka, bsa_ka, bsb_ka),
-                         cap_row("Jumlah Cacat", A_cc, bsa_cc, bsb_cc)])
-    st.dataframe(summ, width="stretch", hide_index=True)
-    removed = pd.DataFrame([dict(variabel=n, **r) for n, A in
-                            [("Kadar Air", A_ka), ("Jumlah Cacat", A_cc)] for r in A["removed"]])
+def tab_data(df, A):
+    st.markdown("**Data pada periode terpilih**")
+    st.dataframe(df, width="stretch", hide_index=True)
+    st.markdown("**Hasil perhitungan I-MR (data setelah penghapusan titik)**")
+    st.dataframe(A["res"], width="stretch", hide_index=True)
+
+
+def build_export(df, A_ka, A_cc, specs):
+    (bsa_ka, bsb_ka), (bsa_cc, bsb_cc) = specs
+    summ = pd.DataFrame([cap_row("Kadar Air", A_ka, bsa_ka, bsb_ka), cap_row("Jumlah Cacat", A_cc, bsa_cc, bsb_cc)])
+    removed = pd.DataFrame([dict(variabel=n, **r) for n, A in [("Kadar Air", A_ka), ("Jumlah Cacat", A_cc)]
+                            for r in A["removed"]])
     buf = io.BytesIO()
     with pd.ExcelWriter(buf, engine="xlsxwriter") as w:
         A_ka["res"].to_excel(w, sheet_name="IMR_Kadar_Air", index=False)
@@ -416,11 +541,9 @@ def page_export(df, A_ka, A_cc, bsb_ka, bsa_ka, bsb_cc, bsa_cc):
         removed.to_excel(w, sheet_name="Titik_Dihapus", index=False)
         summ.to_excel(w, sheet_name="Kapabilitas", index=False)
         df.to_excel(w, sheet_name="Data_Asli", index=False)
-    st.download_button("Unduh hasil (Excel)", buf.getvalue(), "hasil_analisis.xlsx",
-                       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    return buf.getvalue()
 
 
-# ------------------------------------------------------------ main
 def load_data(file, bsb_ka, bsa_ka, bsb_cc, bsa_cc, d_start, d_end):
     if file is None:
         raise ValueError("Silakan upload file terlebih dahulu.")
@@ -449,75 +572,106 @@ def load_data(file, bsb_ka, bsa_ka, bsb_cc, bsa_cc, d_start, d_end):
     return raw
 
 
-def main():
-    global _cnt
-    _cnt = itertools.count()
-    st.set_page_config(page_title="Kapabilitas Proses Kopi Arabika", page_icon=None, layout="wide")
-    st.markdown(CSS, unsafe_allow_html=True)
+def page_analisis():
+    left, center, right = st.columns([3, 7, 2], gap="medium")
 
-    with st.sidebar:
-        if os.path.exists("logo.png"):
-            st.image("logo.png", width="stretch")
-        else:
-            st.markdown('<div class="wm"><div class="wm-top">PT Khatulistiwa Noesantara</div>'
-                        '<div class="wm-name">Coffee</div>'
-                        '<div class="wm-sub">Pemantauan kapabilitas proses</div></div>', unsafe_allow_html=True)
-        page = option_menu(
-            None, ["Beranda", "Kadar Air", "Jumlah Cacat", "Cacat (%)", "Ekspor"],
-            icons=["house", "droplet", "box-seam", "pie-chart", "download"], default_index=0,
-            styles={"container": {"padding": "0", "background-color": "transparent"},
-                    "icon": {"color": "#C9B8A3", "font-size": "16px"},
-                    "nav-link": {"color": "#EADFD0", "font-size": "15px", "text-align": "left",
-                                 "margin": "2px 0", "border-radius": "6px", "--hover-color": "#3A2A1E"},
-                    "nav-link-selected": {"background-color": "#B5532B", "color": "#FFFFFF"}})
-        with st.expander("Parameter dan data", expanded=True):
-            st.caption("Kadar air (%)")
-            bsb_ka = st.number_input("BSB", value=10.0, step=0.1, key="in_bsb_ka")
-            bsa_ka = st.number_input("BSA", value=15.0, step=0.1, key="in_bsa_ka")
-            st.caption("Jumlah cacat (gram)")
-            bsb_cc = st.number_input("BSB", value=0.0, step=1.0, key="in_bsb_cc")
-            bsa_cc = st.number_input("BSA", value=60.0, step=1.0, key="in_bsa_cc")
+    with left:
+        with st.container(key="panel_left"):
+            st.markdown('<div class="input-label">Kadar air (%)</div>', unsafe_allow_html=True)
+            a, b = st.columns(2)
+            bsa_ka = a.number_input("BSA", value=15.0, step=0.1, key="in_bsa_ka")
+            bsb_ka = b.number_input("BSB", value=10.0, step=0.1, key="in_bsb_ka")
+            st.markdown('<div class="input-label">Jumlah cacat (gram)</div>', unsafe_allow_html=True)
+            a, b = st.columns(2)
+            bsa_cc = a.number_input("BSA", value=60.0, step=1.0, key="in_bsa_cc")
+            bsb_cc = b.number_input("BSB", value=0.0, step=1.0, key="in_bsb_cc")
             berat = st.number_input("Berat sampel uji (gram)", value=300.0, step=10.0)
-            st.caption("Periode")
-            d_start = st.date_input("Tanggal mulai", value=pd.to_datetime("2025-10-01"))
-            d_end = st.date_input("Tanggal akhir", value=pd.to_datetime("2026-06-30"))
-            file = st.file_uploader("Berkas data (.xlsx)", type=["xlsx"])
-            st.download_button("Unduh template", make_template(), "template_data.xlsx",
+            periode = st.date_input("Periode", value=(pd.to_datetime("2025-10-01").date(), pd.to_datetime("2026-06-30").date()))
+            file = st.file_uploader("Upload file (Excel)", type=["xlsx"])
+            st.markdown('<div class="small-muted">Format file: header harus <b>no, tanggal, kadar_air, jumlah_cacat</b>.<br>'
+                        '<i>Gunakan template agar lebih mudah.</i></div>', unsafe_allow_html=True)
+            st.download_button("Download Template", make_template(), "template_data.xlsx",
                                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                               width="stretch")
+                               width="stretch", key="tpl")
             update = st.button("Update", type="primary", width="stretch")
+            export_slot = st.empty()
 
     if update:
         st.session_state["ready"] = False
         try:
-            raw = load_data(file, bsb_ka, bsa_ka, bsb_cc, bsa_cc, d_start, d_end)
+            if len(periode) != 2:
+                raise ValueError("Pilih tanggal mulai dan tanggal akhir pada Periode.")
+            raw = load_data(file, bsb_ka, bsa_ka, bsb_cc, bsa_cc, periode[0], periode[1])
             st.session_state.update(ready=True, df=raw, bsb_ka=bsb_ka, bsa_ka=bsa_ka,
                                     bsb_cc=bsb_cc, bsa_cc=bsa_cc, berat=berat)
         except Exception as e:
             st.error(str(e))
 
-    if not st.session_state.get("ready"):
-        page_header(page)
-        st.info("Isi parameter di panel kiri, unggah berkas data, lalu tekan Update.")
-        return
+    ready = st.session_state.get("ready", False)
+    if ready:
+        S = st.session_state
+        df, bsb_ka, bsa_ka, berat = S["df"], S["bsb_ka"], S["bsa_ka"], S["berat"]
+        bsb_cc, bsa_cc = S["bsb_cc"], S["bsa_cc"]
+        A_by = {"Kadar Air": analyze(df, "kadar_air", bsa_ka, bsb_ka, S.get("tfp_kadar_air", True)),
+                "Jumlah Cacat": analyze(df, "jumlah_cacat", bsa_cc, bsb_cc, S.get("tfp_jumlah_cacat", True))}
+        spec_by = {"Kadar Air": (bsa_ka, bsb_ka), "Jumlah Cacat": (bsa_cc, bsb_cc)}
+        export_slot.download_button("Export I-MR to Excel",
+                                    build_export(df, A_by["Kadar Air"], A_by["Jumlah Cacat"],
+                                                 (spec_by["Kadar Air"], spec_by["Jumlah Cacat"])),
+                                    "hasil_imr.xlsx",
+                                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                    width="stretch", key="export")
 
-    S = st.session_state
-    df, bsb_ka, bsa_ka, berat = S["df"], S["bsb_ka"], S["bsa_ka"], S["berat"]
-    bsb_cc, bsa_cc = S.get("bsb_cc", 0.0), S["bsa_cc"]
-    A_ka = analyze(df, "kadar_air", bsa_ka, bsb_ka, S.get("tfp_kadar_air", True))
-    A_cc = analyze(df, "jumlah_cacat", bsa_cc, bsb_cc, S.get("tfp_jumlah_cacat", True))
+    with center:
+        with st.container(key="panel_center"):
+            if not ready:
+                st.markdown('<div class="card-title">Peta Kendali I-MR</div>', unsafe_allow_html=True)
+                st.info("Isi parameter di panel kiri, unggah file data, lalu klik Update.")
+            else:
+                var = st.radio("Variabel yang dianalisis", list(VARS), horizontal=True, key="var")
+                col, label = VARS[var]
+                center_panel(A_by[var], label)
 
-    page_header(page, f"{len(df)} produksi &middot; {tgl(df['tanggal'].min())} - {tgl(df['tanggal'].max())}")
-    if page == "Beranda":
-        page_home(df, A_ka, A_cc, bsb_ka, bsa_ka, bsb_cc, bsa_cc)
-    elif page == "Kadar Air":
-        render_variable("Kadar Air (%)", "kadar_air", bsa_ka, bsb_ka, A_ka)
-    elif page == "Jumlah Cacat":
-        render_variable("Jumlah Cacat (gram)", "jumlah_cacat", bsa_cc, bsb_cc, A_cc)
-    elif page == "Cacat (%)":
-        page_cacat(df, bsb_ka, bsa_ka, bsb_cc, bsa_cc, berat)
-    else:
-        page_export(df, A_ka, A_cc, bsb_ka, bsa_ka, bsb_cc, bsa_cc)
+    with right:
+        with st.container(key="panel_right"):
+            if not ready:
+                st.markdown('<div class="card-title">Indeks Kapabilitas</div>', unsafe_allow_html=True)
+                st.caption("Hasil Cp dan Cpk akan tampil setelah data diproses.")
+            else:
+                right_panel(A_by[var], col)
+
+    if ready:
+        A, (bsa, bsb) = A_by[var], spec_by[var]
+        with st.container(key="panel_explain"):
+            st.markdown(f'<div class="card-title">Penjelasan Hasil: {var}</div>', unsafe_allow_html=True)
+            panel_capability_explain(A, col, label, bsa, bsb)
+        st.write("")
+        t1, t2, t3 = st.tabs(["Uji Normalitas dan Transformasi", "Cacat (%)", "Data"])
+        with t1:
+            tab_normal(A, col, label)
+        with t2:
+            tab_cacat(df, bsb_ka, bsa_ka, bsb_cc, bsa_cc, berat)
+        with t3:
+            tab_data(df, A)
+
+
+# ------------------------------------------------------------ main
+def main():
+    global _cnt
+    _cnt = itertools.count()
+    st.set_page_config(page_title="Kapabilitas Proses", layout="wide", initial_sidebar_state="collapsed")
+    st.markdown(CSS, unsafe_allow_html=True)
+    page = st.session_state.get("page", "Beranda")
+
+    with st.container(key="navbar"):
+        c1, c2, c3 = st.columns([7, 1.2, 1.2])
+        c1.markdown(f'<div class="brand">{APP_TITLE}</div>', unsafe_allow_html=True)
+        c2.button("Beranda", key="nav_home", width="stretch", on_click=goto, args=("Beranda",),
+                  type="primary" if page == "Beranda" else "secondary")
+        c3.button("Analisis", key="nav_analisis", width="stretch", on_click=goto, args=("Analisis",),
+                  type="primary" if page == "Analisis" else "secondary")
+
+    page_beranda() if page == "Beranda" else page_analisis()
 
 
 main()
