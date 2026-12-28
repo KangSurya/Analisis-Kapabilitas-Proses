@@ -161,6 +161,10 @@ def style_fig(fig):
                       title=dict(font=dict(size=15), x=0))
     fig.update_xaxes(gridcolor=GRID, zerolinecolor=GRID, linecolor=GRID)
     fig.update_yaxes(gridcolor=GRID, zerolinecolor=GRID, linecolor=GRID)
+    fig.update_layout(dragmode=False)  # agar layar sentuh tetap bisa digulir
+    if any(t.type == "pie" for t in fig.data):
+        fig.update_layout(legend=dict(orientation="h", x=0.5, xanchor="center", y=-0.05),
+                          margin=dict(t=50, b=10, l=10, r=10))
     return fig
 
 
@@ -198,15 +202,16 @@ CSS = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
 .stApp {background:linear-gradient(160deg,#0B1E33 0%,#112C49 100%); color:#EAF4FF; font-family:'DM Sans',sans-serif;}
-[data-testid="stHeader"] {background:transparent;}
+[data-testid="stHeader"], [data-testid="stDecoration"], [data-testid="stToolbar"] {display:none;}
+.stApp, [data-testid="stAppViewContainer"] {overflow-x:hidden;}
 [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] {display:none;}
 footer, #MainMenu {visibility:hidden;}
-.block-container {padding-top:0 !important; max-width:1400px;}
+.block-container {padding:0 1.5rem 3rem 1.5rem !important; max-width:1400px;}
 h1,h2,h3,h4,h5 {color:#EAF4FF;}
 
 /* navbar */
-.st-key-navbar {background:#08192B; border-bottom:2px solid #4EA1D3; padding:10px 18px 6px 18px;
-                margin:0 -4rem 26px -4rem;}
+.st-key-navbar {background:#08192B; border-bottom:2px solid #4EA1D3; padding:10px 18px 8px 18px;
+                width:100vw; position:relative; left:50%; margin:0 0 22px -50vw;}
 .brand {font-weight:700; letter-spacing:.06em; font-size:1.05rem; padding-top:8px; color:#EAF4FF;}
 .st-key-navbar button {border:none; background:transparent; color:#CFE3F5; font-weight:600;}
 .st-key-navbar button[kind="primary"], .st-key-navbar [data-testid="stBaseButton-primary"] {
@@ -222,6 +227,7 @@ h1,h2,h3,h4,h5 {color:#EAF4FF;}
 .step-num {flex:0 0 34px; height:34px; border-radius:50%; background:#4EA1D3; color:#06203A; font-weight:700;
            display:flex; align-items:center; justify-content:center;}
 .step-text {padding-top:5px; line-height:1.5;}
+.st-key-start {max-width:340px; margin:0 auto;}
 
 /* panel analisis */
 [class*="st-key-panel_"] {background:rgba(78,161,211,.07); border:1px solid rgba(78,161,211,.30);
@@ -233,6 +239,7 @@ h1,h2,h3,h4,h5 {color:#EAF4FF;}
 .st-key-export button {background:#2E9E6B; color:#fff; border:none;}
 
 /* KPI */
+.kpi-wrap {display:block;}
 .kpi-card {background:rgba(8,25,43,.55); border:1px solid rgba(78,161,211,.28); border-radius:12px;
            padding:12px 12px 12px 14px; margin-bottom:12px;}
 .kpi-title {font-size:1.05rem; font-weight:700; color:#4EA1D3;}
@@ -258,6 +265,34 @@ h1,h2,h3,h4,h5 {color:#EAF4FF;}
 .explain table {width:100%; border-collapse:collapse; font-size:.88rem; margin:6px 0 10px 0;}
 .explain th, .explain td {border-bottom:1px solid rgba(78,161,211,.25); padding:6px 8px; text-align:left;}
 .explain th {color:#9DB9D1; font-weight:600;}
+.st-key-panel_left [data-testid="stHorizontalBlock"] {flex-wrap:nowrap !important;}
+.st-key-panel_left [data-testid="stColumn"] {min-width:0 !important; flex:1 1 0 !important; width:auto !important;}
+
+/* tablet dan handphone: panel ditumpuk, urutan: input, kapabilitas, peta kendali */
+@media (max-width: 992px) {
+  div[data-testid="stHorizontalBlock"]:has(.st-key-panel_left) {flex-wrap:wrap !important;}
+  div[data-testid="stHorizontalBlock"]:has(.st-key-panel_left) > div[data-testid="stColumn"] {
+      flex:1 1 100% !important; min-width:100% !important; width:100% !important;}
+  div[data-testid="stHorizontalBlock"]:has(.st-key-panel_left) > div[data-testid="stColumn"]:nth-child(3) {order:2;}
+  div[data-testid="stHorizontalBlock"]:has(.st-key-panel_left) > div[data-testid="stColumn"]:nth-child(2) {order:3;}
+  .st-key-navbar [data-testid="stHorizontalBlock"] {flex-wrap:wrap !important; gap:.4rem !important;}
+  .st-key-navbar [data-testid="stColumn"]:nth-child(1) {flex:1 1 100% !important; min-width:100% !important;}
+  .st-key-navbar [data-testid="stColumn"]:nth-child(n+2) {flex:1 1 calc(50% - .4rem) !important; min-width:calc(50% - .4rem) !important;}
+  .kpi-wrap {display:flex; gap:10px;}
+  .kpi-wrap .kpi-card {flex:1; min-width:0;}
+}
+@media (max-width: 640px) {
+  .block-container {padding:0 .8rem 2rem .8rem !important;}
+  .brand {font-size:.88rem; letter-spacing:.03em; padding-top:2px;}
+  .hero-title {font-size:1.55rem; margin-top:18px;}
+  .hero-subtitle {font-size:.95rem; margin-bottom:22px;}
+  .instruction-box {padding:18px 16px;}
+  .step-item {gap:12px;}
+  [class*="st-key-panel_"] {padding:12px 10px 8px 10px;}
+  .kpi-value {font-size:1.7rem;}
+  .explain {padding:10px 12px; font-size:.9rem; overflow-x:auto;}
+  .explain table {min-width:520px;}
+}
 </style>
 """
 
@@ -403,8 +438,7 @@ Individual-Moving Range (I-MR), dengan variabel kadar air dan jumlah cacat</div>
 <div class="step-item"><div class="step-num">5</div><div class="step-text">Pilih variabel, lalu perhatikan <b>Peta Kendali I-MR</b>. Titik berwarna merah berada di luar batas kendali dan dihapus sementara dari perhitungan; telusuri penyebabnya.</div></div>
 <div class="step-item"><div class="step-num">6</div><div class="step-text">Periksa uji normalitas (gunakan transformasi bila data tidak normal), lalu lihat nilai <b>Cp dan Cpk</b> di panel kanan untuk mengetahui presisi dan akurasi proses.</div></div>
 </div>""", unsafe_allow_html=True)
-    a, b, c = st.columns([3, 2, 3])
-    b.button("Mulai Analisis Data »", type="primary", width="stretch", key="start", on_click=goto, args=("Analisis",))
+    st.button("Mulai Analisis Data »", type="primary", width="stretch", key="start", on_click=goto, args=("Analisis",))
 
 
 # ------------------------------------------------------------ bagian halaman analisis
@@ -439,10 +473,10 @@ def right_panel(A, col):
     cp_p = pill("Presisi baik", "ok") if c and c["cp"] > 1 else (pill("Presisi kurang", "bad") if c else pill("Belum dihitung", "na"))
     ok_t, bad_t = ("Jauh dari BSA", "Dekat BSA") if col == "jumlah_cacat" else ("Akurasi baik", "Akurasi kurang")
     ck_p = pill(ok_t, "ok") if c and c["cpk"] > 1 else (pill(bad_t, "bad") if c else pill("Belum dihitung", "na"))
-    st.markdown(f'<div class="kpi-card"><div class="kpi-title">Cp</div><div class="kpi-sub">Presisi (variasi)</div>'
+    st.markdown(f'<div class="kpi-wrap"><div class="kpi-card"><div class="kpi-title">Cp</div><div class="kpi-sub">Presisi (variasi)</div>'
                 f'<div class="kpi-value">{cp_v}</div>{cp_p}</div>'
                 f'<div class="kpi-card"><div class="kpi-title">Cpk</div><div class="kpi-sub">Akurasi (ketepatan rata-rata)</div>'
-                f'<div class="kpi-value">{cpk_v}</div>{ck_p}</div>', unsafe_allow_html=True)
+                f'<div class="kpi-value">{cpk_v}</div>{ck_p}</div></div>', unsafe_allow_html=True)
     if c:
         st.caption(f"CpA = {idn(c['cpa'])} | CpB = {idn(c['cpb'])}" if c["cpb"] is not None else f"CpA = {idn(c['cpa'])}")
     st.markdown(conclusion_html(A, col), unsafe_allow_html=True)
@@ -577,24 +611,25 @@ def page_analisis():
 
     with left:
         with st.container(key="panel_left"):
-            st.markdown('<div class="input-label">Kadar air (%)</div>', unsafe_allow_html=True)
-            a, b = st.columns(2)
-            bsa_ka = a.number_input("BSA", value=15.0, step=0.1, key="in_bsa_ka")
-            bsb_ka = b.number_input("BSB", value=10.0, step=0.1, key="in_bsb_ka")
-            st.markdown('<div class="input-label">Jumlah cacat (gram)</div>', unsafe_allow_html=True)
-            a, b = st.columns(2)
-            bsa_cc = a.number_input("BSA", value=60.0, step=1.0, key="in_bsa_cc")
-            bsb_cc = b.number_input("BSB", value=0.0, step=1.0, key="in_bsb_cc")
-            berat = st.number_input("Berat sampel uji (gram)", value=300.0, step=10.0)
-            periode = st.date_input("Periode", value=(pd.to_datetime("2025-10-01").date(), pd.to_datetime("2026-06-30").date()))
-            file = st.file_uploader("Upload file (Excel)", type=["xlsx"])
-            st.markdown('<div class="small-muted">Format file: header harus <b>no, tanggal, kadar_air, jumlah_cacat</b>.<br>'
-                        '<i>Gunakan template agar lebih mudah.</i></div>', unsafe_allow_html=True)
-            st.download_button("Download Template", make_template(), "template_data.xlsx",
-                               "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                               width="stretch", key="tpl")
-            update = st.button("Update", type="primary", width="stretch")
-            export_slot = st.empty()
+            with st.expander("Parameter dan data", expanded=True):
+                st.markdown('<div class="input-label">Kadar air (%)</div>', unsafe_allow_html=True)
+                a, b = st.columns(2)
+                bsa_ka = a.number_input("BSA", value=15.0, step=0.1, key="in_bsa_ka")
+                bsb_ka = b.number_input("BSB", value=10.0, step=0.1, key="in_bsb_ka")
+                st.markdown('<div class="input-label">Jumlah cacat (gram)</div>', unsafe_allow_html=True)
+                a, b = st.columns(2)
+                bsa_cc = a.number_input("BSA", value=60.0, step=1.0, key="in_bsa_cc")
+                bsb_cc = b.number_input("BSB", value=0.0, step=1.0, key="in_bsb_cc")
+                berat = st.number_input("Berat sampel uji (gram)", value=300.0, step=10.0)
+                periode = st.date_input("Periode", value=(pd.to_datetime("2025-10-01").date(), pd.to_datetime("2026-06-30").date()))
+                file = st.file_uploader("Upload file (Excel)", type=["xlsx"])
+                st.markdown('<div class="small-muted">Format file: header harus <b>no, tanggal, kadar_air, jumlah_cacat</b>.<br>'
+                            '<i>Gunakan template agar lebih mudah.</i></div>', unsafe_allow_html=True)
+                st.download_button("Download Template", make_template(), "template_data.xlsx",
+                                   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                   width="stretch", key="tpl")
+                update = st.button("Update", type="primary", width="stretch")
+                export_slot = st.empty()
 
     if update:
         st.session_state["ready"] = False
@@ -646,7 +681,7 @@ def page_analisis():
             st.markdown(f'<div class="card-title">Penjelasan Hasil: {var}</div>', unsafe_allow_html=True)
             panel_capability_explain(A, col, label, bsa, bsb)
         st.write("")
-        t1, t2, t3 = st.tabs(["Uji Normalitas dan Transformasi", "Cacat (%)", "Data"])
+        t1, t2, t3 = st.tabs(["Normalitas", "Cacat (%)", "Data"])
         with t1:
             tab_normal(A, col, label)
         with t2:
