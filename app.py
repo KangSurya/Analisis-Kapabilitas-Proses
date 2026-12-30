@@ -119,11 +119,11 @@ def plot_imr(res, label):
     rows = [("MR", "CL_MR", "UCL_MR", "LCL_MR", "OOC_MR"), ("X", "CL_I", "UCL_I", "LCL_I", "OOC_I")]
     for r, (v, cl, ucl, lcl, ooc) in enumerate(rows, start=1):
         fig.add_trace(go.Scatter(x=res["no"], y=res[v], mode="lines+markers",
-                                 line=dict(color="#4EA1D3")), row=r, col=1)
+                                 line=dict(color="#C98A4B")), row=r, col=1)
         bad = res[res[ooc]]
         fig.add_trace(go.Scatter(x=bad["no"], y=bad[v], mode="markers",
-                                 marker=dict(color="#FF4D4D", size=11, symbol="x")), row=r, col=1)
-        for name, color, dash in [(cl, "#5FD08A", "solid"), (ucl, "#FF7B7B", "dash"), (lcl, "#FF7B7B", "dash")]:
+                                 marker=dict(color="#FF5A4D", size=11, symbol="x")), row=r, col=1)
+        for name, color, dash in [(cl, "#8FBF7A", "solid"), (ucl, "#E4795A", "dash"), (lcl, "#E4795A", "dash")]:
             fig.add_trace(go.Scatter(x=res["no"], y=res[name], mode="lines",
                                      line=dict(color=color, dash=dash)), row=r, col=1)
     fig.update_layout(height=600, showlegend=False, margin=dict(t=40, b=10))
@@ -134,23 +134,23 @@ def plot_imr(res, label):
 def qq_fig(x, title):
     (osm, osr), (slope, icpt, _) = stats.probplot(x, dist="norm")
     fig = go.Figure()
-    fig.add_trace(go.Scatter(x=osm, y=osr, mode="markers", name="Data", marker=dict(color="#4EA1D3")))
+    fig.add_trace(go.Scatter(x=osm, y=osr, mode="markers", name="Data", marker=dict(color="#C98A4B")))
     fig.add_trace(go.Scatter(x=osm, y=slope * osm + icpt, mode="lines", name="Garis normal",
-                             line=dict(color="#FF7B7B")))
+                             line=dict(color="#E4795A")))
     fig.update_layout(title=title, height=330, showlegend=False, margin=dict(t=40, b=10),
                       xaxis_title="Kuantil teoritis", yaxis_title="Kuantil sampel")
     return fig
 
 
 def hist_fig(x, title):
-    fig = go.Figure(go.Histogram(x=x, nbinsx=12, marker_color="#4EA1D3"))
+    fig = go.Figure(go.Histogram(x=x, nbinsx=12, marker_color="#C98A4B"))
     fig.update_layout(title=title, height=330, margin=dict(t=40, b=10))
     return fig
 
 
 _cnt = itertools.count()
-GRID = "rgba(234,244,255,0.12)"
-INK = "#EAF4FF"
+GRID = "rgba(245,233,218,0.12)"
+INK = "#F5E9DA"
 
 
 def style_fig(fig):
@@ -195,78 +195,102 @@ def cap_row(name, A, bsa, bsb):
 
 # ------------------------------------------------------------ tampilan
 APP_TITLE = "KAPABILITAS PROSES PRODUKSI KOPI ARABIKA"
-BLUE, GREEN, AMBER, RED, PLUM = "#4EA1D3", "#3FB68B", "#F2B84B", "#FF6B6B", "#B04A6B"
+
+
+def cup(size=22):
+    """Ikon cangkir kopi (SVG), warna mengikuti aksen karamel."""
+    return (f'<svg class="cup" viewBox="0 0 24 24" width="{size}" height="{size}" fill="none" stroke="#C98A4B" '
+            'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'
+            '<path d="M4 10h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 11h2a2.5 2.5 0 0 1 0 5h-2"/>'
+            '<path d="M8 3c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3"/></svg>')
+BLUE, GREEN, AMBER, RED, PLUM = "#C98A4B", "#8FBF7A", "#E8B94A", "#E4795A", "#9C4A3C"
 VARS = {"Kadar Air": ("kadar_air", "Kadar Air (%)"), "Jumlah Cacat": ("jumlah_cacat", "Jumlah Cacat (gram)")}
 
 CSS = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
-.stApp {background:linear-gradient(160deg,#0B1E33 0%,#112C49 100%); color:#EAF4FF; font-family:'DM Sans',sans-serif;}
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap');
+.stApp {background:linear-gradient(160deg,#1A110C 0%,#2B1B13 100%); color:#F5E9DA; font-family:'DM Sans',sans-serif;}
 [data-testid="stHeader"], [data-testid="stDecoration"], [data-testid="stToolbar"] {display:none;}
 .stApp, [data-testid="stAppViewContainer"] {overflow-x:hidden;}
 [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] {display:none;}
 footer, #MainMenu {visibility:hidden;}
 .block-container {padding:1rem 1.5rem 3rem 1.5rem !important; max-width:1400px;}
-h1,h2,h3,h4,h5 {color:#EAF4FF;}
+h1,h2,h3,h4,h5 {color:#F5E9DA;}
 
 /* navbar */
-.st-key-navbar {background:#08192B; border:1px solid rgba(78,161,211,.45); border-bottom:3px solid #4EA1D3;
+.st-key-navbar {background:#120B07; border:1px solid rgba(201,138,75,.45); border-bottom:3px solid #C98A4B;
                 border-radius:12px; padding:10px 16px 10px 16px; margin:0 0 22px 0;}
-.brand {font-weight:700; letter-spacing:.06em; font-size:1.05rem; padding:8px 0 1rem 0; color:#EAF4FF; line-height:1.3;}
-.st-key-navbar button {border:none; background:transparent; color:#CFE3F5; font-weight:600;}
+.brand {font-weight:700; letter-spacing:.06em; font-size:1.05rem; padding:8px 0 1rem 0; color:#F5E9DA; line-height:1.3;}
+.st-key-navbar button {border:none; background:transparent; color:#E6D5BF; font-weight:600;}
 .st-key-navbar button[kind="primary"], .st-key-navbar [data-testid="stBaseButton-primary"] {
-    background:#4EA1D3; color:#06203A;}
+    background:#C98A4B; color:#1A110C;}
 
 /* beranda */
 .hero-title {text-align:center; font-size:2.3rem; font-weight:700; line-height:1.25; margin:30px auto 10px auto; max-width:900px;}
-.hero-subtitle {text-align:center; color:#B9D4EA; font-size:1.1rem; margin:0 auto 34px auto; max-width:820px;}
-.instruction-box {background:rgba(78,161,211,.08); border:1px solid rgba(78,161,211,.35); border-radius:14px;
+.hero-subtitle {text-align:center; color:#D8C4AC; font-size:1.1rem; margin:0 auto 34px auto; max-width:820px;}
+.instruction-box {background:rgba(201,138,75,.08); border:1px solid rgba(201,138,75,.35); border-radius:14px;
                   padding:28px 34px; max-width:820px; margin:0 auto 18px auto;}
-.instruction-box h3 {text-align:center; margin:0 0 22px 0; padding-bottom:10px; border-bottom:1px solid #4EA1D3; color:#EAF4FF;}
+.instruction-box h3 {text-align:center; margin:0 0 22px 0; padding-bottom:10px; border-bottom:1px solid #C98A4B; color:#F5E9DA;}
 .step-item {display:flex; align-items:flex-start; gap:16px; margin-bottom:16px;}
-.step-num {flex:0 0 34px; height:34px; border-radius:50%; background:#4EA1D3; color:#06203A; font-weight:700;
+.step-num {flex:0 0 34px; height:34px; border-radius:50%; background:#C98A4B; color:#1A110C; font-weight:700;
            display:flex; align-items:center; justify-content:center;}
 .step-text {padding-top:5px; line-height:1.5;}
 .st-key-start {max-width:340px; margin:0 auto;}
 
 /* panel analisis */
-[class*="st-key-panel_"] {background:rgba(78,161,211,.07); border:1px solid rgba(78,161,211,.30);
+[class*="st-key-panel_"] {background:rgba(201,138,75,.07); border:1px solid rgba(201,138,75,.30);
                           border-radius:14px; padding:16px 16px 10px 16px;}
-.card-title {font-size:1.15rem; font-weight:700; margin:0 0 6px 0; color:#EAF4FF;}
-.input-label {font-size:.85rem; font-weight:600; color:#B9D4EA; margin:8px 0 0 0;}
-.small-muted {font-size:.78rem; color:#9DB9D1; margin:6px 0 12px 0; line-height:1.45;}
-.st-key-tpl button {background:#243B55; color:#EAF4FF; border:1px solid rgba(78,161,211,.4);}
-.st-key-export button {background:#2E9E6B; color:#fff; border:none;}
+.card-title {font-size:1.15rem; font-weight:700; margin:0 0 6px 0; color:#F5E9DA;}
+.input-label {font-size:.85rem; font-weight:600; color:#D8C4AC; margin:8px 0 0 0;}
+.small-muted {font-size:.78rem; color:#B09A82; margin:6px 0 12px 0; line-height:1.45;}
+.st-key-tpl button {background:#3A281C; color:#F5E9DA; border:1px solid rgba(201,138,75,.4);}
+.st-key-export button {background:#6E9A55; color:#fff; border:none;}
 
 /* KPI */
 .kpi-wrap {display:block;}
-.kpi-card {background:rgba(8,25,43,.55); border:1px solid rgba(78,161,211,.28); border-radius:12px;
+.kpi-card {background:rgba(18,11,7,.55); border:1px solid rgba(201,138,75,.28); border-radius:12px;
            padding:12px 12px 12px 14px; margin-bottom:12px;}
-.kpi-title {font-size:1.05rem; font-weight:700; color:#4EA1D3;}
-.kpi-sub {font-size:.78rem; color:#9DB9D1; margin-bottom:2px;}
+.kpi-title {font-size:1.05rem; font-weight:700; color:#C98A4B;}
+.kpi-sub {font-size:.78rem; color:#B09A82; margin-bottom:2px;}
 .kpi-value {font-size:2.1rem; font-weight:700; line-height:1.2; font-variant-numeric:tabular-nums;}
 .pill {display:inline-block; padding:2px 10px; border-radius:99px; font-size:.76rem; font-weight:600;}
-.pill.ok {background:rgba(63,182,139,.18); color:#7FE0B8;}
-.pill.warn {background:rgba(242,184,75,.18); color:#F6CE80;}
-.pill.bad {background:rgba(255,107,107,.18); color:#FF9C9C;}
-.pill.na {background:rgba(157,185,209,.18); color:#B9D4EA;}
+.pill.ok {background:rgba(143,191,122,.18); color:#B5DCA3;}
+.pill.warn {background:rgba(232,185,74,.18); color:#F6CE80;}
+.pill.bad {background:rgba(228,121,90,.18); color:#F2A58E;}
+.pill.na {background:rgba(176,154,130,.18); color:#D8C4AC;}
 .concl {border-radius:10px; padding:10px 12px; font-size:.85rem; line-height:1.45; margin-top:4px;}
-.concl.ok {background:rgba(63,182,139,.14); border-left:4px solid #3FB68B;}
-.concl.warn {background:rgba(242,184,75,.14); border-left:4px solid #F2B84B;}
-.concl.bad {background:rgba(255,107,107,.14); border-left:4px solid #FF6B6B;}
-.concl.na {background:rgba(157,185,209,.12); border-left:4px solid #9DB9D1;}
+.concl.ok {background:rgba(143,191,122,.14); border-left:4px solid #8FBF7A;}
+.concl.warn {background:rgba(232,185,74,.14); border-left:4px solid #E8B94A;}
+.concl.bad {background:rgba(228,121,90,.14); border-left:4px solid #E4795A;}
+.concl.na {background:rgba(176,154,130,.12); border-left:4px solid #B09A82;}
 
 /* penjelasan */
-.explain {background:rgba(8,25,43,.5); border-left:4px solid #4EA1D3; border-radius:8px;
-          padding:12px 16px; margin:10px 0 14px 0; font-size:.93rem; line-height:1.6; color:#DCEBF7;}
-.explain .ex-t {font-weight:700; color:#4EA1D3; margin-bottom:4px; font-size:.82rem;
+.explain {background:rgba(18,11,7,.5); border-left:4px solid #C98A4B; border-radius:8px;
+          padding:12px 16px; margin:10px 0 14px 0; font-size:.93rem; line-height:1.6; color:#EADCC8;}
+.explain .ex-t {font-weight:700; color:#C98A4B; margin-bottom:4px; font-size:.82rem;
                 letter-spacing:.08em; text-transform:uppercase;}
 .explain p {margin:0 0 8px 0;}
 .explain table {width:100%; border-collapse:collapse; font-size:.88rem; margin:6px 0 10px 0;}
-.explain th, .explain td {border-bottom:1px solid rgba(78,161,211,.25); padding:6px 8px; text-align:left;}
-.explain th {color:#9DB9D1; font-weight:600;}
+.explain th, .explain td {border-bottom:1px solid rgba(201,138,75,.25); padding:6px 8px; text-align:left;}
+.explain th {color:#B09A82; font-weight:600;}
 .st-key-panel_left [data-testid="stHorizontalBlock"] {flex-wrap:nowrap !important;}
 .st-key-panel_left [data-testid="stColumn"] {min-width:0 !important; flex:1 1 0 !important; width:auto !important;}
+
+/* nuansa kopi */
+.stApp {background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150' viewBox='0 0 150 150'%3E%3Cg fill='none' stroke='%23C98A4B' stroke-opacity='.09' stroke-width='2'%3E%3Cg transform='translate(34 38) rotate(-30)'%3E%3Cellipse rx='15' ry='22'/%3E%3Cpath d='M0 -22C-8 -8 8 8 0 22'/%3E%3C/g%3E%3Cg transform='translate(108 104) rotate(40)'%3E%3Cellipse rx='15' ry='22'/%3E%3Cpath d='M0 -22C-8 -8 8 8 0 22'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E"), linear-gradient(160deg,#1A110C 0%,#2B1B13 100%);}
+.hero-title, .card-title, .instruction-box h3, .kpi-value, .sec {font-family:'Fraunces', serif;}
+.hero-icon {text-align:center; margin-top:14px;}
+.hero-eyebrow {text-align:center; letter-spacing:.2em; text-transform:uppercase; font-size:.78rem; color:#C98A4B; margin-top:6px;}
+.hero-title {margin-top:8px !important;}
+.brand svg {vertical-align:-5px; margin-right:9px;}
+.step-num {background:linear-gradient(145deg,#D9A066,#B8733A); box-shadow:0 2px 6px rgba(0,0,0,.35);}
+.card-title::before, .sec::before {content:""; display:inline-block; width:9px; height:14px; border-radius:50%;
+    margin-right:9px; transform:rotate(-25deg); vertical-align:-1px;
+    background:linear-gradient(100deg, transparent 44%, #1A110C 44%, #1A110C 56%, transparent 56%), #C98A4B;}
+.instruction-box {box-shadow:0 8px 28px rgba(0,0,0,.28);}
+[data-testid="stBaseButton-primary"] {color:#1A110C !important; font-weight:600;}
+.kpi-card {border-left:3px solid #C98A4B;}
 
 /* tablet dan handphone: panel ditumpuk, urutan: input, kapabilitas, peta kendali */
 @media (max-width: 992px) {
@@ -427,6 +451,8 @@ def conclusion_html(A, col):
 
 # ------------------------------------------------------------ halaman beranda
 def page_beranda():
+    st.markdown(f'<div class="hero-icon">{cup(60)}</div>'
+                '<div class="hero-eyebrow">Kopi arabika natural anaerobic</div>', unsafe_allow_html=True)
     st.markdown("""
 <div class="hero-title">Selamat Datang di Dashboard Analisis Kapabilitas Proses Produksi Kopi Arabika</div>
 <div class="hero-subtitle">Sistem monitoring dan evaluasi kemampuan proses produksi menggunakan peta kendali
@@ -545,7 +571,7 @@ def tab_cacat(df, bsb_ka, bsa_ka, bsb_cc, bsa_cc, berat):
     pct = df.assign(cacat_pct=cc / berat * 100)
     fig = px.line(pct, x="no", y="cacat_pct", markers=True, color_discrete_sequence=[BLUE],
                   title=f"Persentase cacat per batch (gram / {berat:g} g x 100%)")
-    fig.add_hline(y=bsa_cc / berat * 100, line_dash="dash", line_color="#FF7B7B", annotation_text="BSA")
+    fig.add_hline(y=bsa_cc / berat * 100, line_dash="dash", line_color="#E4795A", annotation_text="BSA")
     show(st, fig, width="stretch")
     gagal = len(df) - sc[0][1]
     explain("Cara membaca diagram Cacat (%)",
@@ -701,7 +727,7 @@ def main():
 
     with st.container(key="navbar"):
         c1, c2, c3 = st.columns([7, 1.2, 1.2])
-        c1.markdown(f'<div class="brand">{APP_TITLE}</div>', unsafe_allow_html=True)
+        c1.markdown(f'<div class="brand">{cup(22)}{APP_TITLE}</div>', unsafe_allow_html=True)
         c2.button("Beranda", key="nav_home", width="stretch", on_click=goto, args=("Beranda",),
                   type="primary" if page == "Beranda" else "secondary")
         c3.button("Analisis", key="nav_analisis", width="stretch", on_click=goto, args=("Analisis",),
